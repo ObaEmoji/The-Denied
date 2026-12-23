@@ -190,7 +190,27 @@ $('again').onclick=()=>{G.wins=[0,0];$('end').style.display='none';round()};$('b
 const lock=$('go').onclick;$('go').onclick=()=>{lock();if(turn==2){$('go').disabled=true;setTimeout(fight,2400)}};
 const leaves=embers;
 R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
- if(G)frame(dt);else{spread();sides.forEach((f,i)=>{if(!f)return;f.t+=dt;const e=Math.min(f.t/.3,1);f.root.position.x=f.x+(1-e)**3*(i?2:-2);f.mixer.update(dt)})}
+ if(G){ai(dt);frame(dt)}else{spread();sides.forEach((f,i)=>{if(!f)return;f.t+=dt;const e=Math.min(f.t/.3,1);f.root.position.x=f.x+(1-e)**3*(i?2:-2);f.mixer.update(dt)})}
  for(let i=1;i<n*3;i+=3){p[i]-=dt*.3;p[i-1]+=dt*.15;if(p[i]<-.5)p[i]=2.6;if(p[i-1]>3)p[i-1]=-3}g.attributes.position.needsUpdate=true;R.render(S,C)});
+</script>
+<style>#mode{display:block;margin:0 auto 4px;font:700 15px Oswald,Impact,sans-serif;text-transform:uppercase;color:#ffd36a;background:#000b;border:2px solid #8d7350;padding:5px 16px}body.cpu .pad[data-i="1"]{display:none}</style>
+<script>
+const LV=[null,{name:'Easy',think:.55,attack:.35,block:.15,chain:.2},{name:'Medium',think:.32,attack:.55,block:.4,chain:.55},{name:'Hard',think:.17,attack:.75,block:.7,chain:.85}];
+let level=0,wait=0,seen=null,guard=0,delay=0,chained=null;
+const mode=document.createElement('button');mode.id='mode';$('ui').prepend(mode);
+function showMode(){mode.textContent=level?'1 player · CPU '+LV[level].name+' ▸':'2 players ▸';document.body.classList.toggle('cpu',level>0);if(level&&turn==1)$('go').textContent='Lock in CPU fighter';else if(turn<2&&F.length)label()}
+mode.onclick=()=>{level=(level+1)%4;showMode();tone(520,780,.08,'square',.12)};showMode();
+const lockIn=$('go').onclick;$('go').onclick=()=>{lockIn();if(level&&turn==1)$('go').textContent='Lock in CPU fighter'};
+function ai(dt){if(!level)return;const L=LV[level],[h,c]=G.f,k=c.keys;
+ if(G.wait>0||G.over){k.L=k.R=k.B=false;guard=0;return}
+ const dist=Math.abs(h.x-c.x),to=h.x>c.x?'R':'L',away=to=='R'?'L':'R';
+ if(h.move&&h.move!=seen){seen=h.move;if(dist<1.5&&Math.random()<L.block){delay=L.think*.4;guard=.7}}
+ if(guard>0){if(delay>0)delay-=dt;else{guard-=dt;k.L=k.R=false;k.B=true;return}}
+ k.B=false;
+ if(c.state=='attack'){const m=c.move;if(m.done&&m!=chained){chained=m;if(Math.random()<L.chain){const M=MOVES[c.def.name],next=['P','K'].filter(x=>M[c.combo+x]);if(next.length)press(1,next[Math.random()*next.length|0])}}return}
+ wait-=dt;if(wait>0)return;wait=L.think*(.6+Math.random());k.L=k.R=false;
+ if(dist>1.15)k[to]=true;
+ else if(h.state!='down'&&Math.random()<L.attack)press(1,Math.random()<.65?'P':'K');
+ else if(Math.random()<.5)k[away]=true}
 </script>
 </body></html>
