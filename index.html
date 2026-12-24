@@ -155,7 +155,7 @@ const cache={},V3=new THREE.Vector3();let G=null;
 const floorS=new THREE.Mesh(new THREE.PlaneGeometry(14,5),new THREE.ShadowMaterial({opacity:.4}));floorS.rotation.x=-Math.PI/2;floorS.visible=false;S.add(floorS);
 const sparks=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(120),3)),new THREE.PointsMaterial({color:0xffd060,size:.08}));sparks.visible=false;sparks.frustumCulled=false;S.add(sparks);
 const vel=[...Array(40)].map(()=>new THREE.Vector3());let spark=0,shown='';
-function tint(f,v){f.root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m.emissive)continue;m.userData.e=m.userData.e||m.emissive.clone();m.emissive.copy(m.userData.e).lerp(TINT,v*.6)}})}
+function tint(f,v){f.root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m.emissive)continue;m.userData.e=m.userData.e||m.emissive.clone();m.emissive.copy(m.userData.e).lerp(TINT,v*.18)}})}
 const TINT=new THREE.Color(0xff9a40);
 const burst=new THREE.Mesh(new THREE.IcosahedronGeometry(.13,1),new THREE.MeshBasicMaterial({color:0xffc070,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));burst.visible=false;S.add(burst);
 let comboT=[];
@@ -214,7 +214,7 @@ function frame(dt){const g=G,[a,b]=g.f;g.wait-=dt;const live=g.wait<=0&&!g.over;
  g.f.forEach((f,i)=>{const o=g.f[1-i];if(f.state!='ko')f.root.rotation.y=o.x>f.x?1.4:-1.4;f.root.position.x=f.x;f.mixer.update(step);f.root.updateMatrixWorld(true);
   let low=9;for(const bn of f.ground){bn.getWorldPosition(V3);low=Math.min(low,V3.y)}const fix=f.floor-low;if(fix>0||!/attack|special/.test(f.state))f.root.position.y+=fix;else f.root.position.y+=Math.max(fix,-step);f.root.position.y+=f.lift||0});
  if(spark>0){spark-=dt;const p=sparks.geometry.attributes.position;vel.forEach((v,j)=>p.setXYZ(j,p.getX(j)+v.x*dt,p.getY(j)+v.y*dt,p.getZ(j)+v.z*dt));p.needsUpdate=true}else sparks.visible=false;
- const mid=(a.x+b.x)/2,H=Math.max(2.7,(Math.abs(a.x-b.x)+2)/C.aspect),cy=H*.28,d=H*1.866;C.position.set(mid,cy,d);C.lookAt(mid,cy,0);
+ const mid=(a.x+b.x)/2,up=Math.max(a.lift||0,b.lift||0),H=Math.max(2.3+up*.6,(Math.abs(a.x-b.x)+1.6)/C.aspect),cy=H*.28+up*.25,d=H*1.866;C.position.set(mid,cy,d);C.lookAt(mid,cy,0);
  const key=[mid.toFixed(2),H.toFixed(2),innerWidth,innerHeight].join();if(key!=shown){shown=key;sideG.forEach((s,i)=>s.position.set((i?1:-1)*3.6,0,-3));C.layers.set(1);R2.render(S,C);C.layers.set(0)}
  C.position.x+=(Math.random()-.5)*shake;C.position.y+=(Math.random()-.5)*shake;shake*=.85}
 const orbs=[];
@@ -385,6 +385,10 @@ const lockIn=$('go').onclick;
 $('go').onclick=()=>{const f=turn<2&&sides[turn];if(f&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(f.def.name+'!');u.lang='en-US';u.pitch=.3;u.rate=.8;speechSynthesis.speak(u)}lockIn()};
 let beat=0,drums=0;
 addEventListener('click',()=>{drums=drums||setInterval(()=>{if(document.hidden||document.body.classList.contains('fight'))return;const b=beat++%8;if(b==0||b==3||b==4)tone(110,38,.35,'sine',b?.22:.4);else if(b==6)tone(180,70,.15,'triangle',.18)},300)},true);
+</script>
+<script>
+const edge=[-4,4].map(x=>{const l=new THREE.DirectionalLight(0xcfe2ff,0);l.position.set(x,2.5,-2.5);S.add(l);return l});
+new MutationObserver(()=>{const k=document.body.classList.contains('fight')?1.3:0;edge.forEach(l=>l.intensity=k)}).observe(document.body,{attributes:true,attributeFilter:['class']});
 </script>
 </body></html>
 
