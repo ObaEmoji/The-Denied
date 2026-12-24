@@ -476,18 +476,37 @@ function step(dt){const g=G;g.acd=g.acd||[0,0];if(g.wait>0||g.over){H.forEach(hi
  const b=$('abtn');b.textContent=g.acd[0]>0?Math.ceil(g.acd[0]):'ASSIST';b.style.opacity=g.acd[0]>0?.35:1}
 const pad=document.querySelector('[data-k="S"]').parentNode,btn=document.createElement('button');btn.id='abtn';btn.textContent='ASSIST';btn.style.height='18vmin';pad.style.gridTemplateColumns='repeat(5,14vmin)';pad.append(btn);
 btn.onpointerdown=e=>{e.preventDefault();call(0)};addEventListener('keydown',e=>{if(e.code=='KeyU'&&!e.repeat)call(0)});
-const box=document.createElement('div');
-box.style.cssText='display:none;position:fixed;left:0;right:0;bottom:12px;z-index:20;text-align:center;font:700 14px Oswald,Impact,sans-serif;color:#ffd36a;text-shadow:0 1px 3px #000';
-box.innerHTML='<div>CHOOSE YOUR ASSIST</div><div></div><button>Lock in assist</button>';document.body.append(box);
-const [,list,ok]=box.children,css='font:inherit;text-transform:uppercase;color:#ffd36a;background:#1b1210;border:2px solid #8d7350;margin:4px;padding:8px 18px';
-const picks=NAMES.map((n,i)=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>{pickA=i;mark();tone(520,780,.08,'square',.12)};list.append(e);return e});
-const mark=()=>picks.forEach((e,i)=>{e.style.cssText=css;if(i==pickA)e.style.borderColor='#ffb020',e.style.boxShadow='0 0 14px #ffb020'});ok.style.cssText=css;
-function stand(){if(box.style.display=='none')return;requestAnimationFrame(stand);
- sides.forEach((f,i)=>{const h=H[i^pickA];if(!f||!h)return;if(!h.posed){h.posed=true;h.mixer.stopAllAction();h.kick.reset().play();h.mixer.update(0)}
-  const x=f.root.position.x;h.root.visible=true;h.root.position.set(x*1.45,h.y0,-.7);h.root.rotation.y=x<0?.9:-.9;ground(h)})}
+const css=document.createElement('style');
+css.textContent='#row{grid-template-columns:repeat(7,10vmin)!important}#row button{height:10vmin!important;min-width:0;font-size:7px!important}#row button:disabled{font-size:14px!important}#row:not(.kameo) button.as{display:none}#row.kameo button:not(.as){display:none}';
+document.body.append(css);
+let choosing=false,looping=false,last=0;const came=[0,0];
+const picks=Array.from({length:14},(_,i)=>{const b=document.createElement('button');b.className='as';b.textContent=NAMES[i]||'?';if(NAMES[i])b.onclick=()=>choose(i);else b.disabled=true;$('row').append(b);return b});
+const mark=()=>picks.forEach((b,i)=>b.classList.toggle('p0',i==pickA));
+const tag=()=>{const f=sides[0];if(f)$('n0').textContent=f.def.name+' + '+NAMES[pickA]};
+function choose(i){pickA=i;came[0]=0;H.forEach(hide);mark();tag();tone(520,780,.08,'square',.12)}
+function face(h,b){const w=h.root,vis=w.visible,pos=w.position.clone(),ry=w.rotation.y;w.visible=true;w.position.set(0,h.y0,0);w.rotation.y=.25;h.mixer.stopAllAction();h.kick.reset().play();h.mixer.update(0);w.updateMatrixWorld(true);
+ let head;w.traverse(o=>{if(!head&&o.isBone&&/Head$/.test(o.name))head=o});const v=new THREE.Vector3(0,1.6,0);if(head)head.getWorldPosition(v);
+ const others=S.children.filter(o=>o!=w&&!o.isLight&&o.visible);others.forEach(o=>o.visible=false);
+ const P=new THREE.PerspectiveCamera(30,1,.1,20);P.position.set(v.x,v.y+.08,v.z+.85);P.lookAt(v.x,v.y+.05,v.z);R.setSize(128,128,false);R.render(S,P);b.style.backgroundImage='url('+R.domElement.toDataURL()+'),linear-gradient(#e8a060,#3a160e)';
+ others.forEach(o=>o.visible=true);w.visible=vis;w.position.copy(pos);w.rotation.y=ry;size();drawn=''}
+function stand(now){if(document.body.classList.contains('fight')||turn<1){looping=false;return}requestAnimationFrame(stand);
+ const dt=Math.min((now-last)/1000||0,.05);last=now;
+ H.forEach((h,n)=>{if(h&&!h.faced){h.faced=true;face(h,picks[n]);h.posed=false}});
+ for(const i of[0,1]){const f=sides[i],h=H[i^pickA];if(!f||!h||(i==1&&turn<2))continue;
+  if(!came[i]){came[i]=.001;h.posed=false;h.mixer.stopAllAction();h.run.reset().play()}
+  came[i]+=dt;const q=Math.min(came[i]/.55,1),x=f.root.position.x,d=x<0?-1:1;
+  if(q==1&&!h.posed){h.posed=true;h.mixer.stopAllAction();h.kick.reset().play();h.mixer.update(0)}else if(q<1)h.mixer.update(dt);
+  h.root.visible=true;h.root.position.set(x*1.45+d*2*(1-q),h.y0,-.7);h.root.rotation.y=-d*(q<1?1.4:.9);ground(h)}}
+function begin(){if(!busy)load().catch(console.error);if(!looping){looping=true;last=performance.now();requestAnimationFrame(stand)}}
+function assistStage(on){choosing=on;$('row').classList.toggle('kameo',on);mode.style.display=on?'none':''}
+const inner=$('go').onclick;
+$('go').onclick=()=>{
+ if(choosing){assistStage(false);$('go').textContent='Lock in CPU fighter';$('go').disabled=true;flash();return}
+ const was=turn;inner();
+ if(was==0&&turn==1){assistStage(true);came[0]=came[1]=0;mark();tag();$('go').textContent='Lock in assist';$('go').disabled=false;begin()}
+ if(was>1){came[0]=came[1]=0;H.forEach(hide)}};
 const realFight=fight;
-fight=()=>{if(turn!=2)return;if(!busy)load().catch(console.error);mark();$('ui').style.display='none';box.style.display='';H.forEach(h=>h.posed=false);stand();
- ok.onclick=()=>{box.style.display='none';$('ui').style.display='';H.forEach(hide);realFight()}};
+fight=()=>{if(turn!=2)return;H.forEach(hide);realFight()};
 const before=frame;frame=dt=>{before(dt);if(!G||G.show)return;if(!busy)load().catch(console.error);step(dt)};
 new MutationObserver(()=>{if(!document.body.classList.contains('fight'))H.forEach(hide)}).observe(document.body,{attributes:true,attributeFilter:['class']});
 }
