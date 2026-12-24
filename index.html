@@ -380,6 +380,12 @@ let hid=[];const lit=spread;
 spread=function(){const v=[...autumn,floor].filter(o=>!sideG.includes(o)&&o.visible);if(v.length){v.forEach(o=>o.visible=false);hid=v;drawn=''}lit()};
 new MutationObserver(()=>{if(document.body.classList.contains('fight')&&hid.length){hid.forEach(o=>o.visible=true);hid=[];drawn=''}}).observe(document.body,{attributes:true,attributeFilter:['class']});
 </script>
+<script>
+const lockIn=$('go').onclick;
+$('go').onclick=()=>{const f=turn<2&&sides[turn];if(f&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(f.def.name+'!');u.lang='en-US';u.pitch=.3;u.rate=.8;speechSynthesis.speak(u)}lockIn()};
+let beat=0,drums=0;
+addEventListener('click',()=>{drums=drums||setInterval(()=>{if(document.hidden||document.body.classList.contains('fight'))return;const b=beat++%8;if(b==0||b==3||b==4)tone(110,38,.35,'sine',b?.22:.4);else if(b==6)tone(180,70,.15,'triangle',.18)},300)},true);
+</script>
 </body></html>
 
 <script>
