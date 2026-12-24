@@ -416,16 +416,19 @@ new MutationObserver(()=>{const k=document.body.classList.contains('fight')?1.3:
 <script>
 (()=>{
 const oldKo=ko,oldFrame=frame,V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const ask=document.createElement('button');ask.innerHTML='FINISH THEM<br><small>tap for LIGHTS OUT</small>';
-ask.style.cssText='display:none;position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:50;pointer-events:auto;font:italic 700 8vmin Oswald,Impact,sans-serif;color:#d9b8ff;background:#000c;border:2px solid #8a40ff;padding:6px 22px';
+const ask=document.createElement('button');ask.innerHTML='<div style="font:italic 900 15vmin/1 Oswald,Impact,sans-serif;white-space:nowrap;color:#e00a12;-webkit-text-stroke:2px #1a0000;text-shadow:0 0 18px #900,0 6px 0 #300">EXECUTE HIM</div><div style="pointer-events:auto;display:inline-block;margin-top:14px;width:64px;height:64px;line-height:64px;font-size:34px;border-radius:50%;background:#140000;border:3px solid #e00a12;box-shadow:0 0 20px #c00">💀</div>';
+ask.style.cssText='display:none;position:fixed;left:0;right:0;top:20%;z-index:50;pointer-events:none;text-align:center;background:none;border:0';
+const skull=ask.lastChild;skull.setAttribute('role','button');skull.setAttribute('aria-label','Execute');
 document.body.append(ask);
 let wait=null;
 ko=function(a,d){const g=G,i=g.f.indexOf(a);
  if(a.def.name!='Leviticus'||g.wins[i]!=1||a.hp<=0)return oldKo(a,d);
  g.over=true;a.move=d.move=null;d.lift=0;hud();clearOrbs();
  set(a,'idle','fi',0);set(d,'daze',d.acts.dizzy?'dizzy':'fi',99);
- wait={g,a,d,t:0,cpu:level&&i==1};ask.style.display=wait.cpu?'none':'block';say('FINISH THEM');tone(180,60,.8,'sawtooth',.3)};
-ask.onclick=()=>wait&&begin();
+ wait={g,a,d,t:0,cpu:level&&i==1};ask.style.display='block';skull.style.display=wait.cpu?'none':'inline-block';
+ ask.firstChild.animate([{transform:'scale(4)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:300,easing:'ease-in'});
+ skull.animate([{transform:'scale(0)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:400,delay:500,fill:'backwards'});tone(180,60,.8,'sawtooth',.3)};
+skull.onclick=()=>wait&&begin();
 addEventListener('keydown',e=>{if(e.key=='f'&&wait&&!wait.cpu)begin()});
 function mesh(geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);S.add(m);return m}
 const std=(color,o={})=>new THREE.MeshStandardMaterial({color,...o});
@@ -454,11 +457,21 @@ function sever(F){F.d.root.updateMatrixWorld(true);const head=new THREE.Group(),
  const flesh=std(0x5a0308,{roughness:.25,metalness:.1});
  F.stump=mesh(new THREE.SphereGeometry(.075,12,8),flesh);F.stump.scale.y=.45;F.parts.push(F.stump);
  const under=new THREE.Mesh(F.stump.geometry,flesh);under.scale.set(1,.45,1);under.position.y=-.13;head.add(under)}
+function splat(){const c=document.createElement('canvas');c.width=c.height=128;const k=c.getContext('2d'),dot=(x,y,r)=>{k.beginPath();k.arc(x,y,r,0,7);k.fill()};k.fillStyle='#fff';
+ for(let i=0;i<22;i++){const r=Math.random()*6.283,l=Math.random()*26;dot(64+Math.cos(r)*l,64+Math.sin(r)*l,8+Math.random()*13)}
+ for(let i=0;i<45;i++){const r=Math.random()*6.283,l=36+Math.random()*27;dot(64+Math.cos(r)*l,64+Math.sin(r)*l,.7+Math.random()*3)}
+ return new THREE.CanvasTexture(c)}
 function gore(F,dt){if(!F.head)return;const n=F.neck?F.neck.getWorldPosition(V(0,0,0)):V(F.x,1.45,-.3);F.stump.position.copy(n);
  const k=F.t-5.3;
- for(const m of F.blood){const u=m.userData;if(!u.live){if(dt&&k<2.2&&Math.random()<dt*(k<.4?9:2.5)){u.live=true;m.visible=true;m.position.copy(n);u.v.set(Math.random()-.5,(1+Math.random()*2.4)*Math.max(.2,1-k/2.4),Math.random()-.3);m.scale.setScalar(.5+Math.random())}continue}
-  if(m.position.y>.025){u.v.y-=7*dt;m.position.addScaledVector(u.v,dt)}else{m.position.y=.022;m.scale.set(2.6,.12,2.6)}}
- F.gpool.visible=k>.9;F.gpool.position.set(n.x,.018,n.z);F.gpool.scale.setScalar(Math.min(1,Math.max(0,k-.9)/2.5))}
+ const beat=Math.pow(Math.max(0,Math.sin(k*8)),3),power=Math.max(0,1-k/2.6);
+ let spawn=dt&&k<2.6?Math.round(dt*(k<.25?900:60+520*beat*power)):0;
+ for(const m of F.blood){const u=m.userData;
+  if(!u.live){if(spawn>0){spawn--;u.live=true;m.visible=true;m.position.copy(n);u.v.set((Math.random()-.5)*(k<.25?2.6:.7),(1.2+Math.random()*1.6)*(.35+power),.15+(Math.random()-.3)*.8);u.r=.4+Math.random()*Math.random()*1.8}continue}
+  if(u.done)continue;u.v.y-=8*dt;m.position.addScaledVector(u.v,dt);
+  const sp=u.v.length();m.quaternion.setFromUnitVectors(V(0,1,0),u.v.clone().normalize());m.scale.set(u.r,u.r*(1+sp*1.3),u.r);
+  if(m.position.y<.025){u.done=true;m.visible=false;if(F.marks<F.splats.length){const p=F.splats[F.marks++];p.visible=true;p.position.set(m.position.x,.02+F.marks*.0001,m.position.z);p.scale.setScalar(.35+u.r*.45)}}}
+ F.gpool.visible=k>.7;F.gpool.position.set(n.x,.017,n.z+.15);F.gpool.scale.setScalar(Math.min(1,Math.max(0,k-.7)/3));
+ F.smear.visible=k>.35;F.smear.scale.set(1,1+Math.min(1.2,Math.max(0,k-.35)*.35),1);F.smear.position.y=1.6-(F.smear.scale.y-1)*.3}
 function begin(){const{g,a,d}=wait;wait=null;ask.style.display='none';
  const x=d.x>0?1:-1,side=x,wx=-x*1.1,dark=new THREE.MeshBasicMaterial({color:0x07020d});
  d.x=x;a.x=wx;
@@ -472,9 +485,13 @@ function begin(){const{g,a,d}=wait;wait=null;ask.style.display='none';
  F.blade=add(mesh(new THREE.ConeGeometry(.07,.7,4),steel,0,0,0));F.blade.scale.z=.25;F.blade.visible=false;
  const part=(geo,m,y)=>{const p=new THREE.Mesh(geo,m);p.position.y=y;F.blade.add(p)};part(new THREE.BoxGeometry(.26,.04,.2),steel,-.36);part(new THREE.CylinderGeometry(.028,.028,.26,8),std(0x1a0c24,{roughness:.8}),-.5);
  F.light=add(new THREE.PointLight(0x8a40ff,2,5));S.add(F.light);
-const red=std(0x6e0208,{roughness:.2,metalness:.15,emissive:0x1a0000});
- F.blood=Array.from({length:110},()=>{const m=add(mesh(new THREE.SphereGeometry(.022,6,5),red));m.visible=false;m.userData.v=V(0,0,0);return m});
- F.gpool=add(mesh(new THREE.CircleGeometry(.55,24),red));F.gpool.rotation.x=-Math.PI/2;F.gpool.visible=false;
+const red=std(0x5c0004,{roughness:.08,metalness:.25,emissive:0x1c0000}),tex=splat(),
+  wet=std(0x4a0003,{roughness:.06,metalness:.3,emissive:0x120000,alphaMap:tex,transparent:true,depthWrite:false}),
+  decal=(size,flat)=>{const m=add(mesh(new THREE.PlaneGeometry(size,size),wet));m.visible=false;if(flat){m.rotation.x=-Math.PI/2;m.rotation.z=Math.random()*6.283}return m},
+  drop=new THREE.SphereGeometry(.011,6,5);
+ F.blood=Array.from({length:520},()=>{const m=add(mesh(drop,red));m.visible=false;m.userData.v=V(0,0,0);return m});
+ F.splats=Array.from({length:120},()=>decal(.2,true));F.marks=0;F.gpool=decal(1.7,true);
+ F.smear=decal(.75,false);F.smear.position.set(x,1.6,-.39);
  F.shards=Array.from({length:36},(_,k)=>{const m=add(mesh(new THREE.TetrahedronGeometry(.05),glowMat(k%3?0x8a40ff:0xe4d0ff,.95)));m.visible=false;m.userData.v=V(Math.random()*4-2,Math.random()*4-1,Math.random()*3-1);return m});
  g.fatal=F;g.wait=99;document.body.classList.add('intro');mood(true);
  play(a,'sp',.55);a.now=a.acts.sp}
