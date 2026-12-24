@@ -440,9 +440,6 @@ done=()=>{speechSynthesis.cancel();leaveTalk()};
 for(const[n,b]of[['Arissa','Ursula'],['Maria','Leviticus'],['Pirate','Abe']]){CH[n]=CH[b];MOVES[n]=MOVES[b]}
 TALK.Arissa=['My blade is patient.','Walk away while you can.'];TALK.Maria=['You will regret standing there.','I never lose twice.'];TALK.Pirate=['Your coin or your teeth!','I’ve sunk bigger than you.'];
 const NAMES=['Ely','Brute'],H=[];let pickA=0,busy=false;
-const top=document.createElement('button');top.id='asel';$('ui').prepend(top);
-top.style.cssText='position:fixed;top:8px;right:8px;font:700 12px Oswald,Impact,sans-serif;text-transform:uppercase;color:#ffd36a;background:#000b;border:2px solid #8d7350;padding:4px 10px';
-const label=()=>top.textContent='Assist: '+NAMES[pickA]+' ▸';top.onclick=()=>{pickA^=1;label()};label();
 async function load(){busy=true;const fbx=new THREE.FBXLoader(),clips={};
  for(const k of['xRun','mma'])clips[k]=fbx.parse(await bytes(k),'').animations[0];
  for(let i=0;i<2;i++){const m=fbx.parse(await bytes('as'+i),'');m.traverse(o=>{o.frustumCulled=false;if(o.isMesh)o.castShadow=true});
@@ -451,7 +448,7 @@ async function load(){busy=true;const fbx=new THREE.FBXLoader(),clips={};
   kick.hitAt=kick.getClip().duration*.45;H[i]=h}}
 const hide=h=>{h.on=false;h.root.visible=false};
 function call(i){const h=H[i^pickA];if(!G||G.wait>0||G.over||!h||h.on||G.acd[i]>0)return;const f=G.f[i],o=G.f[1-i],dir=o.x>f.x?1:-1;
- G.acd[i]=10;Object.assign(h,{on:true,i,dir,x:f.x-dir*.8,t:0,kicking:false,done:false});h.root.visible=true;h.root.position.y=h.y0;h.mixer.stopAllAction();h.run.reset().play();tone(300,700,.25,'square',.15);say('ASSIST!')}
+ G.acd[i]=10;Object.assign(h,{on:true,i,dir,x:f.x-dir*.8,t:0,kicking:false,done:false});h.root.visible=true;h.root.position.y=h.y0;h.mixer.stopAllAction();h.run.reset().play();tone(300,700,.25,'square',.15)}
 function step(dt){const g=G;g.acd=g.acd||[0,0];if(g.wait>0||g.over){H.forEach(hide);if(g.wait>0)g.acd=[0,0];return}
  g.acd=g.acd.map(c=>Math.max(0,c-dt));
  if(g.acd[1]<=0&&Math.random()<dt*.2)call(1);
@@ -462,7 +459,19 @@ function step(dt){const g=G;g.acd=g.acd||[0,0];if(g.wait>0||g.over){H.forEach(hi
  const b=$('abtn');b.textContent=g.acd[0]>0?Math.ceil(g.acd[0]):'ASSIST';b.style.opacity=g.acd[0]>0?.35:1}
 const pad=document.querySelector('[data-k="S"]').parentNode,btn=document.createElement('button');btn.id='abtn';btn.textContent='ASSIST';btn.style.height='18vmin';pad.style.gridTemplateColumns='repeat(5,14vmin)';pad.append(btn);
 btn.onpointerdown=e=>{e.preventDefault();call(0)};addEventListener('keydown',e=>{if(e.code=='KeyU'&&!e.repeat)call(0)});
+const box=document.createElement('div');
+box.style.cssText='display:none;position:fixed;left:0;right:0;bottom:12px;z-index:20;text-align:center;font:700 14px Oswald,Impact,sans-serif;color:#ffd36a;text-shadow:0 1px 3px #000';
+box.innerHTML='<div>CHOOSE YOUR ASSIST</div><div></div><button>Lock in assist</button>';document.body.append(box);
+const [,list,ok]=box.children,css='font:inherit;text-transform:uppercase;color:#ffd36a;background:#1b1210;border:2px solid #8d7350;margin:4px;padding:8px 18px';
+const picks=NAMES.map((n,i)=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>{pickA=i;mark();tone(520,780,.08,'square',.12)};list.append(e);return e});
+const mark=()=>picks.forEach((e,i)=>{e.style.cssText=css;if(i==pickA)e.style.borderColor='#ffb020',e.style.boxShadow='0 0 14px #ffb020'});ok.style.cssText=css;
+function stand(){if(box.style.display=='none')return;requestAnimationFrame(stand);
+ sides.forEach((f,i)=>{const h=H[i^pickA];if(!f||!h)return;if(!h.posed){h.posed=true;h.mixer.stopAllAction();h.kick.reset().play();h.mixer.update(0)}
+  const x=f.root.position.x;h.root.visible=true;h.root.position.set(x*1.45,h.y0,-.7);h.root.rotation.y=x<0?.9:-.9;ground(h)})}
+const realFight=fight;
+fight=()=>{if(turn!=2)return;if(!busy)load().catch(console.error);mark();$('ui').style.display='none';box.style.display='';H.forEach(h=>h.posed=false);stand();
+ ok.onclick=()=>{box.style.display='none';$('ui').style.display='';H.forEach(hide);realFight()}};
 const before=frame;frame=dt=>{before(dt);if(!G||G.show)return;if(!busy)load().catch(console.error);step(dt)};
-new MutationObserver(()=>{const fight=document.body.classList.contains('fight');top.style.display=fight?'none':'';if(!fight)H.forEach(hide)}).observe(document.body,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if(!document.body.classList.contains('fight'))H.forEach(hide)}).observe(document.body,{attributes:true,attributeFilter:['class']});
 }
 </script>
