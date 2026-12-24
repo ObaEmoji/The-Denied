@@ -349,6 +349,26 @@ async function goFull(){if(!matchMedia('(pointer:coarse)').matches)return;const 
  try{if(!document.fullscreenElement)await d.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}
  catch(e){if(innerHeight>innerWidth)document.getElementById('turnp').textContent='Turn your phone sideways'}}
 </script>
+<style>
+#sel{position:fixed;inset:0}#sel svg{width:100%;height:100%}body.fight #sel{display:none}
+#ui{padding:0 4px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c 30%,#000)}
+#names{padding:0 8px 2px;font-size:clamp(20px,8vmin,40px);font-style:italic}
+#row{grid-template-columns:repeat(7,minmax(0,13vmin));gap:2px;margin:0;justify-content:center}
+#row button{height:12.5vmin;font-size:8px;border-width:1px}#row button:disabled{font-size:18px}
+#go{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:230px;font-size:14px;padding:6px;margin:0}
+</style><script>
+document.body.insertAdjacentHTML('afterbegin',`<div id="sel"><svg viewBox='0 0 800 360' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='ks' x2='0' y2='1'><stop stop-color='#5d7896'/><stop offset='.45' stop-color='#f3d3a0'/><stop offset='.75' stop-color='#c9774a'/><stop offset='1' stop-color='#1c0f0c'/></linearGradient><radialGradient id='kg'><stop stop-color='#fff4d6'/><stop offset='1' stop-color='#fff4d6' stop-opacity='0'/></radialGradient></defs><rect width='800' height='360' fill='url(#ks)'/><circle cx='400' cy='120' r='170' fill='url(#kg)'/><path d='M0 250 110 160 190 225 290 140 380 235 470 170 560 230 660 130 800 240V360H0Z' fill='#4d4a5c' opacity='.55'/><path d='M350 175 340 105 372 135 400 80 428 135 460 105 450 175ZM348 183h104v12H348Z' fill='#4a2c22' opacity='.8'/></svg></div>`);
+mode.style.cssText+=';position:fixed;top:8px;left:8px;bottom:auto;right:auto;transform:none;margin:0;width:auto;font-size:12px;padding:4px 10px';
+const v3=new THREE.Vector3();
+function measure(f){if(f.size)return f.size;f.root.updateMatrixWorld(true);let lo=1e9,hi=-1e9;f.root.traverse(o=>{if(o.isBone){o.getWorldPosition(v3);lo=Math.min(lo,v3.y);hi=Math.max(hi,v3.y)}});return f.size={lo:lo-f.root.position.y,h:hi-lo+.18}}
+spread=function(){const on=sides.filter(Boolean),u=$('ui').offsetHeight/innerHeight;
+ let H=1.5,base=0;if(on.length){H=Math.max(...on.map(f=>measure(f).h));base=Math.min(...on.map(f=>f.root.position.y+measure(f).lo))}
+ const V=(H*.74+.1)/(1-u),top=base+H+.1,cy=top-V/2,d=V*1.866;C.position.set(0,cy,d);C.lookAt(0,cy,0);
+ const x=V*C.aspect*.24;sides.forEach((f,i)=>{if(f){f.x=f.root.position.x=i?x:-x;f.root.rotation.y=i?-.85:.85}});
+ const key=[V.toFixed(2),cy.toFixed(2),innerWidth,innerHeight].join();if(key!=drawn){drawn=key;const half=V*C.aspect*(d+3)/d/2;sideG.forEach((G,i)=>G.position.set(i?half:-half,0,-3));C.layers.set(1);R2.render(S,C);C.layers.set(0)}
+ C.position.x=(Math.random()-.5)*shake;C.position.y+=(Math.random()-.5)*shake;shake*=.85};
+drawn='';
+</script>
 </body></html>
 
 <script>
