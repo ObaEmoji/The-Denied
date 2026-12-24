@@ -202,7 +202,7 @@ function ko(a,d){const g=G,i=g.f.indexOf(a);g.over=true;g.slow=1;g.wins[i]++;set
  setTimeout(()=>{if(G!=g)return;set(a,'win',a.def.act,99);if(g.wins[i]<2)setTimeout(()=>G==g&&round(),2500);else{say(a.def.name.toUpperCase()+' WINS');$('end').style.display='block'}},1100)}
 function frame(dt){const g=G,[a,b]=g.f;g.wait-=dt;const live=g.wait<=0&&!g.over;let step=dt;if(g.freeze>0){g.freeze-=dt;step=0}else if(g.slow>0){g.slow-=dt;step*=.35}g.z=(g.z||1)+((g.slow>0?.92:1)-(g.z||1))*.12;
  g.f.forEach((f,i)=>{const o=g.f[1-i],dir=o.x>f.x?1:-1;f.left-=step;
-  if(f.state=='attack'){const m=f.move;m.t+=step;if(Math.abs(o.x-f.x)>.85&&!m.done)f.x+=dir*step*1.6;if(live&&!m.done&&m.t>=m.hit)strike(f,o);
+  if(f.state=='attack'&&f.move){const m=f.move;m.t+=step;if(Math.abs(o.x-f.x)>.85&&!m.done)f.x+=dir*step*1.6;if(live&&!m.done&&m.t>=m.hit)strike(f,o);
    if(f.state=='attack'&&f.next&&m.done&&m.t>m.hit+.08)start(f,f.next)}
   if(f.state=='attack'&&f.left<=0||(f.state=='hit'||f.state=='down'||f.state=='special')&&f.left<=0){f.state='idle';f.move=null;f.combo=''}
   if(f.state=='idle'){const w=live&&!f.keys.D?(f.keys.R?1:0)-(f.keys.L?1:0):0;
