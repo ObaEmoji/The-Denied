@@ -502,25 +502,61 @@ function mariaBegin(a,d){const Y=200,dom=[],parts=[],add=(m,p)=>{(p||S).add(m);p
  F.light=add(new THREE.PointLight(0xaab4ff,1.5,20));F.light.position.set(2,Y+3,4);
  F.plane.visible=false;F.sky.visible=false;G.fatal=F;G.wait=99;document.body.classList.add('intro');mood(true);play(a,'sp',.5)}
 function burst(list,at,power,n){for(const m of list){if(!n)return;if(m.userData.live)continue;n--;m.userData.live=true;m.visible=true;m.position.copy(at);m.userData.v.set(Math.random()-.5,Math.random()-.35,Math.random()-.2).multiplyScalar(power*(.3+Math.random()))}}
+function rig(f){const B={};f.root.traverse(o=>{if(o.isBone){const n=o.name.replace(/^.*?mixamorig\d*:?/,'');B[n]||(B[n]=o)}});
+ const L=[['Spine','Neck'],['Head','HeadTop_End']];for(const s of['Left','Right'])L.push([s+'Arm',s+'ForeArm'],[s+'ForeArm',s+'Hand']);for(const s of['Left','Right'])L.push([s+'UpLeg',s+'Leg'],[s+'Leg',s+'Foot']);
+ return{f,B,rest:Object.values(B).map(b=>[b,b.quaternion.clone()]),links:L.map(([a,b])=>[B[a],B[b]||(B[a]&&B[a].children.find(c=>c.isBone))]),p:null,v:null}}
+const POSE={ // spine, head, L arm, L fore, R arm, R fore, L thigh, L shin, R thigh, R shin
+ wind:[[.1,1,.3],[0,1,.2],[.6,-.3,.6],[0,.4,1],[-.6,-.6,-.6],[-.2,-.9,.4],[.3,-.8,.5],[0,-1,-.4],[-.3,-1,-.2],[0,-.8,-.6]],
+ upper:[[0,1,-.2],[0,1,-.1],[.8,-.6,-.2],[.3,-.8,.3],[-.1,1,.3],[0,1,.1],[.1,-1,.2],[0,-1,0],[-.2,-1,-.3],[0,-.9,-.5]],
+ fly:[[0,1,0],[0,.6,.8],[.3,-1,-.1],[.1,-1,0],[-.15,1,.15],[0,1,.1],[.12,-1,0],[.05,-1,-.05],[-.12,-1,-.1],[0,-.8,-.6]],
+ draw:[[.2,1,-.1],[0,1,.2],[.3,.1,1],[0,.2,1],[-.9,.3,-.6],[-.2,1,-.3],[.3,-1,.3],[0,-1,-.3],[-.3,-1,-.3],[0,-.7,-.7]],
+ strike:[[-.1,.9,.45],[0,.9,.4],[.8,-.4,-.5],[.4,-.6,-.6],[-.1,.05,1],[0,0,1],[.2,-1,-.3],[0,-.9,-.5],[-.2,-1,.3],[0,-1,0]],
+ flail:[[0,1,-.35],[0,.8,-.6],[1,.5,.3],[.5,1,.4],[-1,.2,.4],[-.6,.9,.5],[.4,-.8,.6],[0,-1,-.3],[-.4,-1,.2],[0,-.6,-.8]],
+ splat:[[0,1,-.1],[.35,.8,-.3],[1,.45,-.15],[.5,1,-.1],[-1,.3,-.15],[-.8,-.6,0],[.55,-1,-.1],[.1,-1,-.1],[-.5,-1,-.1],[-.9,-.5,0]],
+ limp:[[0,.95,.35],[.3,-.1,1],[.35,-1,.1],[.1,-1,.2],[-.35,-1,.1],[-.1,-1,.2],[.2,-1,.1],[0,-1,-.2],[-.2,-1,.1],[0,-1,-.3]],
+ hover:[[0,1,.05],[0,1,.1],[.45,-1,0],[.15,-1,.25],[-.45,-1,0],[-.15,-1,.25],[.1,-1,.05],[0,-1,-.1],[-.12,-1,.2],[0,-.8,-.6]]};
+function pose(r,name,dt,stiff,drag,flail,t){const T=POSE[name].map((a,i)=>{const v=new THREE.Vector3(...a).normalize();if(flail&&i>1){v.x+=Math.sin(t*13+i*2)*flail;v.z+=Math.cos(t*11+i)*flail}return v.normalize()});
+ if(!r.p){r.p=T.map(v=>v.clone());r.v=T.map(()=>new THREE.Vector3())}
+ const q=new THREE.Quaternion(),w=new THREE.Quaternion(),pw=new THREE.Quaternion(),A=new THREE.Vector3(),Bp=new THREE.Vector3(),inv=r.f.root.quaternion.clone().invert();
+ const push=drag?drag.clone().applyQuaternion(inv):null;
+ r.links.forEach(([bone,child],i)=>{if(!bone||!child)return;const p=r.p[i],v=r.v[i];
+  for(let s=0;s<3&&dt;s++){const h=Math.min(dt/3,.012),acc=T[i].clone().sub(p).multiplyScalar(stiff).addScaledVector(v,-1.4*Math.sqrt(stiff)*.6);push&&i>0&&acc.addScaledVector(push,i%2?stiff*.6:stiff*.35);v.addScaledVector(acc,h);p.addScaledVector(v,h).normalize()}
+  r.f.root.updateMatrixWorld(true);bone.getWorldPosition(A);child.getWorldPosition(Bp);Bp.sub(A).normalize();
+  q.setFromUnitVectors(Bp,p.clone().applyQuaternion(r.f.root.quaternion));bone.getWorldQuaternion(w);bone.parent.getWorldQuaternion(pw);bone.quaternion.copy(pw.invert().multiply(q.multiply(w)))});
+ r.f.root.updateMatrixWorld(true)}
+function put(f,bone,to){f.root.updateMatrixWorld(true);if(bone)f.root.position.add(to.clone().sub(bone.getWorldPosition(new THREE.Vector3())))}
+function act(F,t,dt){const{a,d}=F,Y=200,A=F.ra||(F.ra=rig(a)),D=F.rd||(F.rd=rig(d)),q=(s,e)=>Math.max(0,Math.min(1,(t-s)/(e-s))),io=k=>k*k*(3-2*k),snap=k=>k*k*k,chest=r=>r.B.Spine2||r.B.Spine;
+ a.root.rotation.order=d.root.rotation.order='YXZ';
+ const set=(f,x,y,z,yaw,pitch=0,roll=0)=>{f.root.position.set(x,y,z);f.root.rotation.set(pitch,yaw,roll)};
+ const hold=()=>{a.root.updateMatrixWorld(true);return A.B.RightHand?A.B.RightHand.getWorldPosition(V(0,0,0)):V(0,Y,1)};
+ const carry=(yaw,pitch,name,fl)=>{const h=hold();d.root.rotation.set(pitch,yaw,0);pose(D,name,dt,90,null,fl,t);put(d,chest(D),h)};
+ if(t<1.5){const hit=snap(q(.6,.75)),up=q(.78,1.5);
+  set(a,-.3+.35*hit,0,0,1.57,.15*(1-hit));pose(A,t<.6?'wind':'upper',dt,t<.6?120:700,null,0,t);
+  set(d,.45+.4*up,6*(1-(1-up)*(1-up)),0,-1.57,-2.6*up);pose(D,t<.75?'hover':'flail',dt,t<.75?120:60,t>.75?V(0,-1,0):null,0,t);return}
+ if(t<3){const k=io(q(1.5,2.5)),back=io(q(2.45,2.8)),go=snap(q(2.82,3)),z=4.6-2.6*k+.6*back-1.9*go;
+  set(a,.25,Y-1,z,3.14,go?1.2-1*go:1.2-.9*back);pose(A,go?'strike':back?'draw':'fly',dt,go?800:110,null,0,t);
+  carry(0,-.5*(1-go),go>.3?'splat':'flail',go?0:.35);if(go>.6)d.root.position.lerp(V(0,Y-1,.15),(go-.6)*2.5);return}
+ if(t<4.9){const rec=Math.exp(-(t-3)*7)*Math.sin((t-3)*22),slide=io(q(3.7,4.9));
+  set(d,0,Y-1-.28*slide,.14+.16*Math.max(0,rec),0,0,.15*slide);pose(D,t<3.55?'splat':'limp',dt,t<3.55?600:14,V(0,-.4*slide,rec),0,t);
+  const k=io(q(3.2,4.8));set(a,-3.5+3.2*k,Y-.9+Math.sin(t*3)*.06,3.4-1.9*k,2.9,.7*(1-k));pose(A,t<4.55?'fly':'strike',dt,100,null,0,t);return}
+ if(t<6){const wind=io(q(4.9,5.55)),go=snap(q(5.55,5.72)),fl=q(5.7,6);
+  set(a,-.3+.3*wind,Y-1+.15*wind,1.3+.5*wind,2.9-1.6*wind+2.3*go);pose(A,go?'strike':'draw',dt,go?900:100,null,0,t);
+  if(!fl){carry(2.9-1.6*wind+2.3*go,.5,'limp',0);F.from=d.root.position.clone()}
+  else{d.root.position.lerpVectors(F.from,V(3.2,Y-1.9,-.6),fl);d.root.rotation.set(fl*5,1.2,fl*7);pose(D,'flail',dt,30,V(-1,.3,0),0,t)}return}
+ const k=io(q(6.3,8));set(a,-.3-.6*k,Y-1.1+Math.sin(t*2)*.07,1.8+3.4*k,1.3+1.84*k);pose(A,t<6.5?'strike':'hover',dt,t<6.5?500:25,V(0,Math.cos(t*2)*.15,0),0,t)}
 function mariaRun(F,dt){const{a,d}=F,Y=200;
  if(F.freeze>0){F.freeze-=dt;dt=0}else if((F.t>3&&F.t<3.7)||(F.t>6&&F.t<7))dt*=.4;
  const t=F.t+=dt,q=(s,e)=>{const v=Math.max(0,Math.min(1,(t-s)/(e-s)));return v*v*(3-2*v)},once=(n,fn)=>{if(F.cue<n){F.cue=n;fn()}};
  a.mixer.update(dt);if(t<6)d.mixer.update(dt);
- const up=t<1.5,engine=V(3.2,Y-1,-.6);F.sky.visible=F.plane.visible=!up;
- if(up){a.root.position.set(-.5,0,0);a.root.rotation.set(0,1.4,0);d.root.position.set(.5,9*q(.7,1.5),0);d.root.rotation.set(0,-1.4,-3*q(.7,1.5))}
- else{F.plane.position.set(0,Y-6*q(8,11),-28*(1-q(1.6,3)));F.plane.rotation.z=.45*q(7.2,10);
-  if(t<3){d.root.position.set(0,Y-1,.3);d.root.rotation.set(0,0,Math.sin(t*5)*.4)}
-  else if(t<4.8){d.root.position.set(0,Y-1-.15*q(3.6,4.8),.12);d.root.rotation.set(0,0,0)}
-  else{const k=q(4.8,6);d.root.position.lerpVectors(V(0,Y-1,.3),V(3.2,Y-1.8,-.7),k);d.root.position.z+=Math.sin(k*3.14)*2;d.root.rotation.set(k*5,0,k*8)}
-  d.root.visible=t<6;
-  if(t<6){const k=q(3.8,4.8);a.root.position.set(-5+3.8*k,Y-1.2+Math.sin(t*3)*.08,2.2-k);a.root.rotation.set(0,1.3,0)}
-  else{const k=q(6.8,8.2);a.root.position.set(-1.2*(1-k)-.8*k,Y-1.2-.3*k+Math.sin(t*2)*.08,1.2+4*k);a.root.rotation.set(0,1.3+1.84*k,0)}}
+ const up=t<1.5,engine=V(3.2,Y-1,-.6);F.sky.visible=F.plane.visible=!up;d.root.visible=t<6;
+ if(!up){F.plane.position.set(0,Y-6*(t>8?Math.min(1,(t-8)/3):0),-28*Math.pow(1-Math.min(1,Math.max(0,(t-1.5)/1.5)),1.4));F.plane.rotation.z=t>7.2?.45*Math.min(1,(t-7.2)/2.8):0}
+ act(F,t,dt);
  F.fans.forEach((f,i)=>f.rotation.z+=dt*(i&&t>6?9:28));
  const boom=(f,v,z)=>{flash();shake=v;tone(f,20,z,'sawtooth',.6)};
- if(t>.7)once(1,()=>{play(d,'hit',.7);boom(120,.25,.5)});
- if(t>1.5)once(2,()=>{play(a,'fi',1);flash()});
+ if(t>.75)once(1,()=>{F.freeze=.18;boom(120,.3,.5)});
+ if(t>1.5)once(2,()=>flash());
  if(t>3)once(3,()=>{boom(80,.6,.8);F.freeze=.3;burst(F.drops,V(0,Y,.2),4,170)});
- if(t>4.8)once(4,()=>{play(a,'sp',.6);play(d,'hit',.6)});
+ if(t>5.55)once(4,()=>tone(300,60,.35,'sawtooth',.3));
  if(t>6)once(5,()=>{boom(60,.6,.9);F.freeze=.35;burst(F.drops,engine,6,180);burst(F.chunks,engine,5,22)});
  if(t>7.4)once(6,()=>{boom(45,1,1.6);F.fire.forEach(s=>{s.visible=true;s.position.copy(engine)})});
  if(t>6&&t<7.4&&dt)burst(F.drops,engine,5,6);
@@ -529,17 +565,17 @@ function mariaRun(F,dt){const{a,d}=F,Y=200;
   if(m.geometry.type[0]=='S'){m.quaternion.setFromUnitVectors(V(0,1,0),v.clone().normalize());m.scale.set(1,1+v.length()*.9,1)}else{m.rotation.x+=dt*7;m.rotation.z+=dt*5}}
  if(t>7.4){const k=t-7.4;F.light.color.set(0xff7a20);F.light.position.copy(engine);F.light.intensity=Math.max(0,6-k*2);
   F.fire.forEach((s,i)=>{const smoke=i>=55;s.position.copy(engine).addScaledVector(s.userData.v,(1-Math.exp(-k*1.6))*(smoke?1.3:1));s.position.y+=(smoke?.5*k:0)-6*q(8,11);s.scale.setScalar((smoke?1.2:.8)+k*(smoke?.8:.35));s.material.opacity=smoke?Math.min(.75,k):Math.max(0,1-k/(1.2+i%5*.4))})}
- let n,pos,at;
- if(t<.7){n=0;pos=V(.3-.3*q(0,.7),1.5,1.4);at=V(-.5,1.45,0)}
- else if(up){n=1;pos=V(0,.6,4.5);at=V(.3,1+d.root.position.y*.8,0)}
- else if(t<3){n=2;pos=V(2.5-q(1.5,3),Y+.8,6);at=V(0,Y,F.plane.position.z*.4)}
- else if(t<4.6){n=3;pos=V(-.6+.6*q(3,4.6),Y+.2,4.2-1.6*q(3,4.6));at=V(0,Y,0)}
- else if(t<6){n=4;pos=V(-1.5,Y+.6,6);at=d.root.position.clone();at.y+=.8}
- else if(t<7.4){n=5;pos=V(2.2,Y-.6,3.6-q(6,7.4));at=engine}
- else if(t<8.4){n=6;pos=V(-1,Y+.5,8);at=V(1.5,Y-.8,-1)}
- else{n=7;pos=V(-1.7,Y+.2,8.2-q(8.4,11));at=V(.6,Y-1,0)}
- if(n!==F.shot){F.shot=n;$('flash').animate([{opacity:.25},{opacity:0}],140)}
- C.position.copy(pos);C.position.x+=(Math.random()-.5)*shake*.5;C.position.y+=(Math.random()-.5)*shake*.5;C.lookAt(at);shake*=.9;
+ let n,pos,at;const mid=()=>(F.ra.B.Spine2||a.root).getWorldPosition(V(0,0,0));
+ if(t<.7){n=0;pos=V(1.1,1.2,2.6-.4*q(0,.7));at=V(0,1.15,0)}
+ else if(up){n=1;pos=V(0,.8,5.5);at=V(.3,1+d.root.position.y*.75,0)}
+ else if(t<2.6){n=2;const m=mid();pos=V(m.x+4,m.y+.7,m.z+2.2);at=V(m.x,m.y,m.z-.8)}
+ else if(t<4){n=3;pos=V(3.6-.8*q(2.6,4),Y+.3,4.6);at=V(0,Y,.3)}
+ else if(t<6){n=4;pos=V(-.4,Y+.5,7.2-.6*q(4,6));at=V(.5,Y,.5)}
+ else if(t<7.4){n=5;pos=V(2,Y-.5,4.4-q(6,7.4));at=engine}
+ else{n=6;pos=V(-1.9,Y+.2,8.6-q(7.4,11.5));at=V(.6,Y-.8,0)}
+ if(n!==F.shot){F.shot=n;F.at=at.clone();$('flash').animate([{opacity:.2},{opacity:0}],120)}
+ F.at.lerp(at,Math.min(1,dt*10));
+ C.position.copy(pos);C.position.x+=(Math.random()-.5)*shake*.5;C.position.y+=(Math.random()-.5)*shake*.5;C.lookAt(F.at);shake*=.9;
  if(t>8.8)once(7,()=>{const e=document.createElement('div');e.innerHTML='NEVER TWICE<br><small style="font-size:.4em;color:#fff">MARIA WINS</small>';e.style.cssText='position:fixed;left:5vw;top:30vh;z-index:41;pointer-events:none;font:italic 900 11vmin/1.1 Oswald,Impact,sans-serif;color:#e00a12;text-shadow:0 0 16px #700,0 4px 0 #200';document.body.append(e);F.dom.push(e)});
  if(t>11.5&&!F.over){F.over=true;F.g.wins[F.g.f.indexOf(a)]++;document.body.classList.remove('intro');mood(false);hud();$('end').style.display='block';F.watch=true}}
 function begin(){const{g,a,d}=wait;wait=null;ask.style.display='none';
@@ -568,7 +604,7 @@ const red=std(0x5c0004,{roughness:.08,metalness:.25,emissive:0x1c0000}),tex=spla
  play(a,'sp',.55);a.now=a.acts.sp}
 function once(F,n,fn){if(F.cue<n){F.cue=n;fn()}}
 function blacken(F){F.d.root.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material)){F.saved.push([m,m.color.clone(),m.map,m.emissive&&m.emissive.clone()]);m.color.set(0);m.map=null;m.emissive&&m.emissive.set(0x12001f);m.needsUpdate=true}})}
-function clean(F){F.parts.forEach(m=>S.remove(m));F.dom.forEach(e=>e.remove());(F.cutMeshes||[]).forEach(([o,g])=>o.geometry=g);F.saved.forEach(([m,c,map,e])=>{m.color.copy(c);m.map=map;e&&m.emissive.copy(e);m.needsUpdate=true});F.d.root.scale.z=F.scale;F.d.root.visible=true;for(const f of[F.a,F.d]){f.root.position.y=0;f.root.position.z=0;f.root.rotation.x=f.root.rotation.z=0}}
+function clean(F){for(const r of[F.ra,F.rd])r&&r.rest.forEach(([b,q])=>b.quaternion.copy(q));F.parts.forEach(m=>S.remove(m));F.dom.forEach(e=>e.remove());(F.cutMeshes||[]).forEach(([o,g])=>o.geometry=g);F.saved.forEach(([m,c,map,e])=>{m.color.copy(c);m.map=map;e&&m.emissive.copy(e);m.needsUpdate=true});F.d.root.scale.z=F.scale;F.d.root.visible=true;for(const f of[F.a,F.d]){f.root.position.y=0;f.root.position.z=0;f.root.rotation.x=f.root.rotation.z=0;f.root.rotation.order='XYZ'}}
 function run(F,dt){const{a,d,x,wx}=F;
  if(F.freeze>0){F.freeze-=dt;dt=0}else if(F.t>4.8&&F.t<5.3)dt*=.35;else if(F.t>=5.3&&F.t<6)dt*=.45;
  const t=F.t+=dt,q=(s,e)=>Math.max(0,Math.min(1,(t-s)/(e-s)));
@@ -617,6 +653,14 @@ frame=function(dt){const g=G,F=g.fatal;
 new MutationObserver(()=>{if(!document.body.classList.contains('fight')){ask.style.display='none';wait=null}}).observe(document.body,{attributes:true,attributeFilter:['class']});
 let last=null;setInterval(()=>{const F=G&&G.fatal;if(F)last=F;else if(last){clean(last);last=null;mood(false);document.body.classList.remove('intro')}},300);
 })();
+</script>
+<script>
+{const box=document.createElement('div');box.style.cssText='position:fixed;left:8px;top:35%;z-index:60;display:flex;flex-direction:column;gap:8px';document.body.append(box);
+for(const name of['Maria','Leviticus']){const b=document.createElement('button');b.textContent='💀 Test '+name;b.style.cssText='pointer-events:auto;padding:10px;font:700 13px sans-serif;color:#fff;background:#4a0408;border:2px solid #e00a12;border-radius:8px';box.append(b);
+ b.onclick=()=>{const me=F.find(d=>d.name==name),foe=F.find(d=>d.name!=name);if(G||!me||!foe)return;
+  sides.forEach(f=>{if(f)f.root.visible=false});sides[0]=me.made[0];sides[1]=foe.made[1];sides.forEach(f=>f.root.visible=true);turn=2;fight();
+  const wait=setInterval(()=>{if(!G||!document.body.classList.contains('fight'))return;if(G.intro)return done();if(G.wait>0||G.over)return;clearInterval(wait);const[a,d]=G.f;G.wins[0]=1;d.hp=0;ko(a,d)},300)}}
+setInterval(()=>box.style.display=document.body.classList.contains('fight')||!F.some(d=>d.name=='Maria')?'none':'flex',300)}
 </script>
 </body></html>
 
