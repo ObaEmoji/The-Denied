@@ -623,6 +623,7 @@ const red=std(0x5c0004,{roughness:.08,metalness:.25,emissive:0x1c0000}),tex=spla
  F.splats=Array.from({length:120},()=>decal(.2,true));F.marks=0;F.gpool=decal(1.7,true);
  F.smear=decal(.75,false);F.smear.position.set(x,1.6,-.39);
  F.shards=Array.from({length:36},(_,k)=>{const m=add(mesh(new THREE.TetrahedronGeometry(.05),glowMat(k%3?0x8a40ff:0xe4d0ff,.95)));m.visible=false;m.userData.v=V(Math.random()*4-2,Math.random()*4-1,Math.random()*3-1);return m});
+ F.dom=['top','bottom'].map(p=>{const e=document.createElement('div');e.style.cssText='position:fixed;left:0;right:0;height:11vh;background:#000;z-index:40;pointer-events:none;'+p+':0';document.body.append(e);return e});
  const hs=document.createElement('style');hs.textContent='.pad{display:none!important}';document.head.append(hs);F.dom.push(hs);g.fatal=F;g.wait=99;document.body.classList.add('intro');mood(true);
  play(a,'sp',.55);a.now=a.acts.sp}
 function once(F,n,fn){if(F.cue<n){F.cue=n;fn()}}
