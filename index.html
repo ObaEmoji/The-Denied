@@ -192,7 +192,7 @@ function set(f,state,name,dur,speed,from){f.state=state;f.left=dur;play(f,name,s
 function say(text){const v=$('vs');v.textContent=text;v.animate([{opacity:0,transform:'scale(2)'},{opacity:1,transform:'scale(.6)',offset:.15},{opacity:1,transform:'scale(.6)',offset:.8},{opacity:0}],1100)}
 function hud(){document.querySelectorAll('.hp').forEach((e,i)=>{const f=G.f[i];e.querySelector('b').textContent=f.def.name;e.querySelector('i').style.width=e.querySelector('s').style.width=f.hp+'%';e.querySelector('em').style.backgroundImage=f.def.btn.style.backgroundImage;e.querySelector('span').textContent='●'.repeat(G.wins[i])+'○'.repeat(2-G.wins[i])})}
 function round(){const g=G;g.f.forEach((f,i)=>{if(f.y0!==undefined)f.root.position.y=f.y0;f.hp=100;f.lift=f.vy=f.kv=f.jug=f.hits=f.flash=0;tint(f,0);f.dash=0;f.cd=0;f.combo='';f.next=null;f.move=null;f.keys={};f.x=i?1:-1;f.now=null;f.mixer.stopAllAction();set(f,'idle','fi',0)});
- g.f.forEach(f=>f.root.visible=false);setTimeout(()=>g.f.forEach(f=>f.root.visible=true),1100);g.wait=2.2;g.over=false;g.freeze=0;g.time=90;$('clock').textContent=90;hud();say('ROUND '+(g.wins[0]+g.wins[1]+1));setTimeout(()=>{if(G==g){say('FIGHT!');tone(200,60,.6,'sawtooth',.3)}},1200)}
+ g.f.forEach(f=>f.root.visible=false);setTimeout(()=>{if(G===g)g.f.forEach(f=>f.root.visible=true)},1100);g.wait=2.2;g.over=false;g.freeze=0;g.time=90;$('clock').textContent=90;hud();say('ROUND '+(g.wins[0]+g.wins[1]+1));setTimeout(()=>{if(G==g){say('FIGHT!');tone(200,60,.6,'sawtooth',.3)}},1200)}
 async function fight(){const f=[...sides];$('load').style.display='flex';await new Promise(r=>setTimeout(r,60));try{for(const x of f)await prepare(x)}catch(e){console.error(e);$('load').style.display='none';say('ERROR');$('go').textContent=e.message;return}
  if(turn!=2){$('load').style.display='none';return}f.forEach(x=>{if(x.y0===undefined)x.y0=x.root.position.y});G={f,wins:[0,0]};shown='';document.body.classList.add('fight');floorS.visible=true;$('end').style.display='none';intro();setTimeout(()=>$('load').style.display='none',250)}
 function start(f,key){const[name,react]=MOVES[f.def.name][key],a=f.acts[name],from=Math.max(0,a.hitAt-.42),sp=1.12,end=Math.min(a.getClip().duration,a.hitAt+.7);
@@ -633,7 +633,7 @@ const red=std(0x5c0004,{roughness:.08,metalness:.25,emissive:0x1c0000}),tex=spla
  play(a,'sp',.55);a.now=a.acts.sp}
 function once(F,n,fn){if(F.cue<n){F.cue=n;fn()}}
 function blacken(F){F.d.root.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material)){F.saved.push([m,m.color.clone(),m.map,m.emissive&&m.emissive.clone()]);m.color.set(0);m.map=null;m.emissive&&m.emissive.set(0x12001f);m.needsUpdate=true}})}
-function clean(F){for(const r of[F.ra,F.rd])if(r){r.f.mixer.stopAllAction();r.f.now=null}for(const r of[F.ra,F.rd])r&&r.rest.forEach(([b,q])=>b.quaternion.copy(q));F.parts.forEach(m=>S.remove(m));F.dom.forEach(e=>e.remove());(F.cutMeshes||[]).forEach(([o,g])=>o.geometry=g);F.saved.forEach(([m,c,map,e])=>{m.color.copy(c);m.map=map;e&&m.emissive.copy(e);m.needsUpdate=true});F.d.root.scale.z=F.scale;F.d.root.visible=true;for(const f of[F.a,F.d]){f.root.position.y=0;f.root.position.z=0;f.root.rotation.x=f.root.rotation.z=0;f.root.rotation.order='XYZ'}}
+function clean(F){for(const r of[F.ra,F.rd])if(r){r.f.mixer.stopAllAction();r.f.now=null}for(const r of[F.ra,F.rd])r&&r.rest.forEach(([b,q])=>b.quaternion.copy(q));F.parts.forEach(m=>S.remove(m));F.dom.forEach(e=>e.remove());(F.cutMeshes||[]).forEach(([o,g])=>o.geometry=g);F.saved.forEach(([m,c,map,e])=>{m.color.copy(c);m.map=map;e&&m.emissive.copy(e);m.needsUpdate=true});F.d.root.scale.z=F.scale;if(G===F.g)F.d.root.visible=true;for(const f of[F.a,F.d]){f.root.position.y=0;f.root.position.z=0;f.root.rotation.x=f.root.rotation.z=0;f.root.rotation.order='XYZ'}}
 function run(F,dt){const{a,d,x,wx}=F;
  if(F.freeze>0){F.freeze-=dt;dt=0}else if(F.t>4.8&&F.t<5.3)dt*=.35;else if(F.t>=5.3&&F.t<6)dt*=.45;
  const t=F.t+=dt,q=(s,e)=>Math.max(0,Math.min(1,(t-s)/(e-s)));
@@ -799,7 +799,7 @@ const before=frame;frame=dt=>{before(dt);if(!G||G.show)return;if(!busy)load().ca
 const bk=document.createElement('button');bk.textContent='‹ Back';bk.setAttribute('aria-label','Back');
 bk.style.cssText='position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:calc(6px + env(safe-area-inset-left,0px));z-index:70;pointer-events:auto;padding:6px 12px;font:700 13px Oswald,Impact,sans-serif;color:#fff;background:#000b;border:2px solid #8d7350;border-radius:8px';
 document.body.append(bk);
-const hpCss=document.createElement('style');hpCss.textContent='body.fight .hp.l{margin-left:64px}';document.head.append(hpCss);
+const hpCss=document.createElement('style');hpCss.textContent='body.fight .hp.l{margin-left:calc(64px + env(safe-area-inset-left,0px))}';document.head.append(hpCss);
 const reset=()=>{if(choosing)assistStage(false);came[0]=came[1]=0;H.forEach(hide);turn=2;$('go').onclick()};
 bk.onclick=()=>{
  if(G){if(G.intro)done();leave();return}
