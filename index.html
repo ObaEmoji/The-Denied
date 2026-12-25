@@ -796,6 +796,17 @@ $('go').onclick=()=>{
 const realFight=fight;
 fight=()=>{if(turn!=2)return;H.forEach(hide);realFight()};
 const before=frame;frame=dt=>{before(dt);if(!G||G.show)return;if(!busy)load().catch(console.error);step(dt)};
+const bk=document.createElement('button');bk.textContent='‹ Back';bk.setAttribute('aria-label','Back');
+bk.style.cssText='position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:calc(6px + env(safe-area-inset-left,0px));z-index:70;pointer-events:auto;padding:6px 12px;font:700 13px Oswald,Impact,sans-serif;color:#fff;background:#000b;border:2px solid #8d7350;border-radius:8px';
+document.body.append(bk);
+const hpCss=document.createElement('style');hpCss.textContent='body.fight .hp.l{margin-left:64px}';document.head.append(hpCss);
+const reset=()=>{if(choosing)assistStage(false);came[0]=came[1]=0;H.forEach(hide);turn=2;$('go').onclick()};
+bk.onclick=()=>{
+ if(G){if(G.intro)done();leave();return}
+ if(choosing||turn>1){reset();return}
+ if(turn==1){const f=sides[1];if(f){f.root.visible=false;sides[1]=null;$('n1').textContent='';F.forEach(d=>d.btn.classList.remove('p1'))}
+  assistStage(true);came[1]=0;mark();tag();$('go').textContent='Lock in assist';$('go').disabled=false;begin();return}
+ history.back()};
 new MutationObserver(()=>{if(!document.body.classList.contains('fight'))H.forEach(hide)}).observe(document.body,{attributes:true,attributeFilter:['class']});
 }
 </script>
