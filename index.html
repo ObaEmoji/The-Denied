@@ -986,6 +986,16 @@ function step(f,dt){const h=f.hb,d=h.d;
  links.forEach((l,i)=>{const p=(i+1)/45;l.visible=on;l.position.lerpVectors(hand,end,p);l.position.y+=Math.sin(p*9+t*30)*.025*(h.from===undefined?1:.2)})}
 frame=function(dt){oldFrame(dt);if(!G||G.fatal){hide();return}for(const f of G.f)if(f.hb)step(f,G.freeze>0?0:dt)};}
 </script>
+<script>
+{// the stage choice can never hold the game up
+pickBox.style.zIndex=80;pickBox.style.pointerEvents='auto';
+const go=i=>{const I=G&&G.intro;if(!I||!I.hold)return;try{theme(i)}catch(e){console.error(e)}done()};
+[...pickBox.children].forEach((b,i)=>{b.style.touchAction='manipulation';b.addEventListener('pointerup',e=>{e.stopPropagation();if(G&&G.intro&&G.intro.t>.8)go(i)});b.addEventListener('click',()=>go(i))});
+const note=document.createElement('div');note.style.cssText='position:fixed;top:13%;width:100%;text-align:center;z-index:81;pointer-events:none;font:700 4vmin Oswald,Impact,sans-serif;color:#ffd36a;text-shadow:0 2px 6px #000';document.body.append(note);
+let since=0,last=Date.now();setInterval(()=>{const now=Date.now(),I=G&&G.intro;if(I&&I.hold&&innerWidth>=innerHeight){since+=now-last;const left=Math.ceil((8000-since)/1000);note.textContent=left>0?'PICK A STAGE · '+left:'';if(since>=8000){since=0;go(Math.random()*3|0)}}else{since=0;note.textContent=''}last=now},250);
+// if something does break, show what it was
+let shown=false;addEventListener('error',e=>{if(shown)return;shown=true;const x=document.createElement('div');x.textContent='Error: '+e.message+' (line '+e.lineno+') — tap to close';x.style.cssText='position:fixed;left:5%;right:5%;bottom:40%;z-index:99;background:#600;color:#fff;font:13px sans-serif;padding:8px;border-radius:6px';x.onclick=()=>x.remove();document.body.append(x)})}
+</script>
 </body></html>
 
 <script>
