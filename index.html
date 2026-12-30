@@ -138,7 +138,7 @@ function startFight(){
   const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(!cine){clock+=dt;step(dt);paintFight(bg)}raf=requestAnimationFrame(loop)};
   raf=requestAnimationFrame(loop);
 }
-function play(f,c){f.kkk=f.clip==='round'&&c==='flip';f.clip=c;f.t=0;f.done=0;
+function play(f,c){f.clip=c;f.t=0;f.done=0;
   const m=MOVES[c];if(m&&(m.big||m.d>6||Math.random()<.6))sound(m.big||c==='round'?'heavy':Math.random()<.5?'grunt':'grunt2',.7)}
 function step(dt){
   if(freeze>0){freeze-=dt;return}
@@ -177,15 +177,15 @@ function step(dt){
   if(Math.abs(gap)<95&&F.every(f=>f.clip!=='ko')){const p=(95-Math.abs(gap))/2*Math.sign(gap||1);F[0].x-=p;F[1].x+=p}
 }
 function strike(a,d,m){
-  const blocked=d.block&&d.dir===-a.dir,power=a.meter>=100&&!blocked,dmg=(blocked?m.d*.15:m.d)*(power?1.6:1)*.5,skull=!blocked&&a.kkk&&!a.skullUsed&&a.name==='Ade'&&d.name!=='Ade';
-  if(skull)a.skullUsed=true;
+  const blocked=d.block&&d.dir===-a.dir,power=a.meter>=100&&!blocked,dmg=(blocked?m.d*.15:m.d)*(power?1.6:1)*.5;
+  
   a.meter=power?0:Math.min(100,a.meter+m.d*2);d.meter=Math.min(100,d.meter+m.d);
-  d.hp=Math.max(0,d.hp-dmg-(skull?12:0));freeze=blocked?.03:.08;shake=blocked?3:m.big?16:8;
+  d.hp=Math.max(0,d.hp-dmg);freeze=blocked?.03:.08;shake=blocked?3:m.big?16:8;
   fx.push({x:d.x-a.dir*30,y:FLOOR-230,t:0,c:blocked?'#8cf':'#ffb52e'});
   d.x+=a.dir*(blocked?25:m.big?110:30);if(blocked){d.br=clock+.35;d.kb=!!a.clip.match(/kick|front|round|flip/)}
   sound(m.big||a.clip.match(/kick|front|round|elbow/)?'smack':'punch',blocked?.35:1);
   if(!blocked&&(m.big||d.hp<=0||Math.random()<.35))sound('hurt',.8);
-  if(!blocked){a.combo++;a.shown=clock+1;a.count=a.combo;a.damage=(a.combo>1?a.damage:0)+dmg+(skull?12:0);d.want=null;play(d,m.big?'fall':power?'big':'hit')}
+  if(!blocked){a.combo++;a.shown=clock+1;a.count=a.combo;a.damage=(a.combo>1?a.damage:0)+dmg;d.want=null;play(d,m.big?'fall':power?'big':'hit')}
   if(navigator.vibrate)navigator.vibrate(blocked?10:30);
   if(d.hp<=0&&!over){over=1;play(d,'ko');
   finish(a)}
